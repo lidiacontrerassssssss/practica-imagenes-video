@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Visualización agregada de los datos anonimizados de la ficha de primera atención.">
+  <title>Datos en perspectiva · Gráficas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --fondo: #eef2ec;
+      --superficie: #fff;
+      --texto: #1f3a4d;
+      --suave: #536a76;
+      --acento: #2f7d6d;
+      --acento-claro: #dceee8;
+      --borde: #d5dfd9;
+      --aviso: #8d3b31;
+      font-family: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--texto);
+      font-size: 1rem;
+      line-height: 1.55;
+    }
+
+    .contenedor {
+      width: min(100% - 2rem, 70rem);
+      margin: 0 auto;
+    }
+
+    header { padding: 3.5rem 0 2rem; }
+
+    .ceja {
+      margin: 0 0 .75rem;
+      color: var(--acento);
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, p { margin-top: 0; }
+    h1 {
+      max-width: 48rem;
+      margin-bottom: .75rem;
+      font-family: Georgia, serif;
+      font-size: clamp(2.4rem, 7vw, 4.5rem);
+      font-weight: 500;
+      letter-spacing: -.045em;
+      line-height: 1.05;
+    }
+
+    .introduccion {
+      max-width: 42rem;
+      margin-bottom: 0;
+      color: var(--suave);
+      font-size: 1.1rem;
+    }
+
+    main { padding-bottom: 3rem; }
+
+    .estado {
+      margin: 1.25rem 0 1.5rem;
+      padding: .9rem 1rem;
+      border: 1px solid var(--borde);
+      border-radius: .75rem;
+      background: var(--superficie);
+      color: var(--suave);
+    }
+
+    .estado.error {
+      border-color: #e7b6ad;
+      background: #fff5f2;
+      color: var(--aviso);
+    }
+
+    .estado[hidden] { display: none; }
+
+    .indicadores {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .indicador, .grafico {
+      border: 1px solid var(--borde);
+      border-radius: 1rem;
+      background: var(--superficie);
+      box-shadow: 0 8px 26px rgb(31 58 77 / 4%);
+    }
+
+    .indicador { padding: 1.2rem 1.35rem; }
+    .indicador strong {
+      display: block;
+      color: var(--acento);
+      font-family: Georgia, serif;
+      font-size: 2rem;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+    .indicador span { color: var(--suave); font-size: .9rem; }
+
+    .seccion-titulo { margin: 0 0 1rem; }
+    .seccion-titulo h2 {
+      margin-bottom: .25rem;
+      font-family: Georgia, serif;
+      font-size: 1.6rem;
+    }
+    .seccion-titulo p { margin-bottom: 0; color: var(--suave); }
+
+    .rejilla {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: 1rem;
+    }
+
+    .grafico { padding: 1.4rem; }
+    .grafico h3 {
+      margin: 0 0 .25rem;
+      font-size: 1.1rem;
+    }
+    .grafico > p {
+      margin: 0 0 1.25rem;
+      color: var(--suave);
+      font-size: .9rem;
+    }
+
+    .barras {
+      display: grid;
+      gap: .95rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .fila { display: grid; gap: .35rem; }
+    .etiqueta-valor {
+      display: flex;
+      justify-content: space-between;
+      gap: .75rem;
+      font-size: .9rem;
+    }
+    .etiqueta-valor span:first-child { overflow-wrap: anywhere; }
+    .etiqueta-valor strong { white-space: nowrap; }
+
+    .barra-fondo {
+      height: .7rem;
+      overflow: hidden;
+      border-radius: 99px;
+      background: var(--acento-claro);
+    }
+    .barra {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--acento);
+      transition: width 900ms cubic-bezier(.2, .75, .25, 1);
+    }
+
+    footer {
+      padding: 1.25rem 0 2.5rem;
+      border-top: 1px solid var(--borde);
+      color: var(--suave);
+      font-size: .9rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="contenedor">
+    <p class="ceja">Ficha de primera atención · datos anonimizados</p>
+    <h1>Datos en perspectiva</h1>
+    <p class="introduccion">Una lectura visual de las edades, las poblaciones y la situación laboral recogidas en la tabla. Los gráficos se generan a partir del CSV y muestran recuentos agregados.</p>
+  </header>
+
+  <main class="contenedor">
+    <p id="estado" class="estado" role="status" aria-live="polite">Cargando los datos…</p>
+
+    <section aria-label="Resumen de la muestra">
+      <div id="indicadores" class="indicadores"></div>
+    </section>
+
+    <section aria-labelledby="titulo-graficos">
+      <div class="seccion-titulo">
+        <h2 id="titulo-graficos">La tabla, resumida</h2>
+        <p>Recuento de personas por categoría. Las formas masculina y femenina de una misma situación laboral se agrupan.</p>
+      </div>
+      <div class="rejilla">
+        <article class="grafico">
+          <h3>Personas por población</h3>
+          <p>Distribución de los registros según la población.</p>
+          <ol id="grafico-poblaciones" class="barras" aria-label="Personas por población"></ol>
+        </article>
+        <article class="grafico">
+          <h3>Situación laboral</h3>
+          <p>Categorías agrupadas por situación, sin distinguir género gramatical.</p>
+          <ol id="grafico-situacion" class="barras" aria-label="Personas por situación laboral"></ol>
+        </article>
+        <article class="grafico">
+          <h3>Edades</h3>
+          <p>Distribución por tramos de edad, en años.</p>
+          <ol id="grafico-edades" class="barras" aria-label="Personas por tramo de edad"></ol>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="contenedor">
+      Visualización creada a partir de datos anonimizados. Los resultados se presentan de forma agregada y no identifican a las personas.
+    </div>
+  </footer>
+
+  <script>
+    const estado = document.getElementById("estado");
+
+    function parsearCSV(texto) {
+      const filas = [];
+      let fila = [];
+      let campo = "";
+      let entreComillas = false;
+
+      for (let i = 0; i < texto.length; i += 1) {
+        const caracter = texto[i];
+        if (caracter === '"') {
+          if (entreComillas && texto[i + 1] === '"') {
+            campo += '"';
+            i += 1;
+          } else {
+            entreComillas = !entreComillas;
+          }
+        } else if (caracter === "," && !entreComillas) {
+          fila.push(campo);
+          campo = "";
+        } else if ((caracter === "\n" || caracter === "\r") && !entreComillas) {
+          if (caracter === "\r" && texto[i + 1] === "\n") i += 1;
+          fila.push(campo);
+          if (fila.some((valor) => valor.trim() !== "")) filas.push(fila);
+          fila = [];
+          campo = "";
+        } else {
+          campo += caracter;
+        }
+      }
+
+      if (campo !== "" || fila.length > 0) {
+        fila.push(campo);
+        filas.push(fila);
+      }
+
+      const encabezados = filas.shift();
+      if (!encabezados || encabezados.length === 0) {
+        throw new Error("El CSV no contiene una fila de encabezados.");
+      }
+
+      return filas.map((valores) => Object.fromEntries(
+        encabezados.map((encabezado, indice) => [encabezado.trim(), (valores[indice] || "").trim()])
+      ));
+    }
+
+    function normalizarSituacion(valor) {
+      const clave = valor.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (clave === "activo" || clave === "activa") return "Activo/a";
+      if (clave === "desempleado" || clave === "desempleada") return "Desempleado/a";
+      if (clave === "jubilado" || clave === "jubilada") return "Jubilado/a";
+      return valor;
+    }
+
+    function contar(registros, obtenerClave) {
+      const recuentos = new Map();
+      registros.forEach((registro) => {
+        const clave = obtenerClave(registro);
+        recuentos.set(clave, (recuentos.get(clave) || 0) + 1);
+      });
+      return [...recuentos.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+    }
+
+    function dibujarBarras(id, entradas) {
+      const lista = document.getElementById(id);
+      const maximo = Math.max(...entradas.map(([, cantidad]) => cantidad), 1);
+      lista.replaceChildren();
+
+      entradas.forEach(([etiqueta, cantidad], indice) => {
+        const item = document.createElement("li");
+        item.className = "fila";
+
+        const texto = document.createElement("div");
+        texto.className = "etiqueta-valor";
+        const nombre = document.createElement("span");
+        nombre.textContent = etiqueta;
+        const valor = document.createElement("strong");
+        valor.textContent = cantidad;
+        texto.append(nombre, valor);
+
+        const fondo = document.createElement("div");
+        fondo.className = "barra-fondo";
+        fondo.setAttribute("aria-hidden", "true");
+        const barra = document.createElement("div");
+        barra.className = "barra";
+        fondo.append(barra);
+        item.append(texto, fondo);
+        lista.append(item);
+
+        requestAnimationFrame(() => {
+          window.setTimeout(() => {
+            barra.style.width = `${(cantidad / maximo) * 100}%`;
+          }, indice * 90);
+        });
+      });
+    }
+
+    function mostrarIndicadores(registros, edades) {
+      const situacionPrincipal = contar(registros, (registro) => normalizarSituacion(registro["Situación laboral"]))[0];
+      const media = edades.reduce((suma, edad) => suma + edad, 0) / edades.length;
+      const elementos = [
+        [registros.length, "registros"],
+        [media.toLocaleString("es", { maximumFractionDigits: 1 }), "edad media (años)"],
+        [new Set(registros.map((registro) => registro.Población)).size, "poblaciones"],
+        [situacionPrincipal[0], "situación más frecuente"]
+      ];
+      const contenedor = document.getElementById("indicadores");
+      contenedor.replaceChildren();
+
+      elementos.forEach(([valor, etiqueta]) => {
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "indicador";
+        const cifra = document.createElement("strong");
+        cifra.textContent = valor;
+        const descripcion = document.createElement("span");
+        descripcion.textContent = etiqueta;
+        tarjeta.append(cifra, descripcion);
+        contenedor.append(tarjeta);
+      });
+    }
+
+    async function cargarDatos() {
+      try {
+        const respuesta = await fetch("./datos/datos-anonimizados.csv");
+        if (!respuesta.ok) {
+          throw new Error(`No se pudo leer el CSV (HTTP ${respuesta.status}).`);
+        }
+
+        const registros = parsearCSV(await respuesta.text()).filter((registro) =>
+          registro.Código && registro.Población && registro["Situación laboral"] &&
+          Number.isFinite(Number(registro.Edad))
+        );
+        if (registros.length === 0) {
+          throw new Error("El CSV no contiene registros válidos para mostrar.");
+        }
+
+        const edades = registros.map((registro) => Number(registro.Edad));
+        mostrarIndicadores(registros, edades);
+        dibujarBarras("grafico-poblaciones", contar(registros, (registro) => registro.Población));
+        dibujarBarras("grafico-situacion", contar(registros, (registro) => normalizarSituacion(registro["Situación laboral"])));
+
+        const tramos = [
+          ["Menos de 18", (edad) => edad < 18],
+          ["18–29", (edad) => edad >= 18 && edad <= 29],
+          ["30–44", (edad) => edad >= 30 && edad <= 44],
+          ["45–59", (edad) => edad >= 45 && edad <= 59],
+          ["60 o más", (edad) => edad >= 60]
+        ];
+        dibujarBarras("grafico-edades", tramos.map(([nombre, dentro]) =>
+          [nombre, edades.filter(dentro).length]
+        ));
+
+        estado.hidden = true;
+      } catch (error) {
+        estado.classList.add("error");
+        estado.textContent = `${error.message} Abre esta página desde Visual Studio Code con Live Server para permitir la lectura del archivo CSV.`;
+      }
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
