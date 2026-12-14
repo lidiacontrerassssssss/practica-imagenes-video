@@ -63,6 +63,20 @@
       font-size: 1.1rem;
     }
 
+    .enlace-datos {
+      display: inline-flex;
+      margin-top: 1.25rem;
+      padding: .7rem 1rem;
+      border: 1px solid var(--acento);
+      border-radius: .65rem;
+      color: var(--acento);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .enlace-datos:hover { background: var(--acento-claro); }
+    .enlace-datos:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+
     main { padding-bottom: 3rem; }
 
     .estado {
@@ -185,6 +199,7 @@
     <p class="ceja">Ficha de primera atención · datos anonimizados</p>
     <h1>Datos en perspectiva</h1>
     <p class="introduccion">Una lectura visual de las edades, las poblaciones y la situación laboral recogidas en la tabla. Los gráficos se generan a partir del CSV y muestran recuentos agregados.</p>
+    <a class="enlace-datos" href="datos.html">Consultar la tabla completa →</a>
   </header>
 
   <main class="contenedor">
